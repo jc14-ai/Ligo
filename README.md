@@ -1,134 +1,40 @@
-# StellarX Workshop Starter
+Project Name
+Ligo
 
-A ready-to-run scaffold for the **StellarX PH workshop @ PUP QC**. It gives you a
-working Stellar app on **testnet** so you can spend the workshop bending it toward
-your own idea instead of fighting setup.
+One-Line Description
+A community-owned water cooperative platform on Stellar that lets rural households pool capital via Water Share Tokens, vote on infrastructure decisions, and automatically receive dividend payouts from water service fee revenue — all on-chain.
 
-It covers **both** workshop tracks:
+Track
+Track 5 — Social Impact (or Track 2 — Financial Inclusion & Everyday Payments, both fit well)
 
-- **Fullstack payments** — a Next.js app: connect Freighter → fund via Friendbot →
-  view XLM/USDC balances → send a payment → confirm on-chain.
-- **Soroban smart contract** — a small Rust contract (a *Savings Goal* tracker)
-  you build, test, deploy with the Stellar CLI, and call from the same frontend.
+Problem It Solves
+Rural water cooperatives in the Philippines suffer from opaque fund management, elite capture of dues, and chronic underinvestment in pipeline maintenance. Households pay water service fees that silently disappear into poorly audited treasuries. Ligo puts the entire cooperative lifecycle — capital raising, fee collection, expense disbursement, and dividend distribution — on the Stellar public ledger, so every peso and every vote is verifiable by anyone with a phone and a browser.
 
-```
-.
-├── web/                      # Next.js 16 + TypeScript + Tailwind frontend
-├── contracts/savings-goal/   # Rust Soroban contract (init / contribute / get_state)
-├── scripts/                  # deploy.ps1 (Windows) / deploy.sh
-├── Cargo.toml                # Rust workspace
-└── CLAUDE.md                 # stack notes + Stellar gotchas (read this!)
-```
+How It Uses Stellar
+Primitive	How Ligo uses it
+Soroban smart contract (LigoContract)	Core business logic: share issuance (buy_shares), revenue recording (record_revenue), expense disbursement (record_expense), and dividend accumulation with a precision-scaled per-share accumulator
+Stellar token / SAC (token::Client)	XLM (or any SEP-41 token) is transferred in/out of the contract for capital flows — no off-chain escrow
+Freighter wallet	User authentication and transaction signing; dynamic import to avoid SSR issues
+Soroban RPC (soroban-testnet.stellar.org)	Simulation + submission of all contract calls; polling getTransaction for finality
+Horizon REST API	Real-time XLM/USDC balance reads and trustline management
+Friendbot	One-click testnet funding for new members
+On-chain governance	create_proposal, vote — voting power is proportional to WST share balance, deadlines enforced by ledger timestamp
+RBAC (Admin / Operator / Member)	Role checks in Soroban (require_admin, require_admin_or_operator) enforce who can record revenue vs. manage operators vs. vote
+GitHub Repository
+https://github.com/jc14-ai/Ligo (update with your actual public repo URL)
 
-## Prerequisites
+Network & Deployment
+Network: Testnet
+Live app URL: Runs locally — cd web && npm install && npm run dev
+Contract IDs: Run ./scripts/deploy_ligo.sh to deploy; ID is written to web/.env.local as NEXT_PUBLIC_CONTRACT_ID
+Team
+Jestaly Joseph Castillo — @jc14-ai
+Novelty Note
+Ligo targets a specific underserved segment: rural water cooperatives (water service districts, barangay water associations) — not generic DAOs. Key differentiators:
 
-From the [workshop setup checklist](https://stellar-pup-qc-may-2026-checklist.vercel.app/):
-
-- **Node.js 20+** and **npm** — for the frontend.
-- **Freighter** browser extension — create a wallet, switch it to **Test Net**.
-- For the contract track: **Rust**, the `wasm32v1-none` target, and the **Stellar CLI**.
-
-You can run the **payments demo with just Node + Freighter** — Rust/CLI are only
-needed to deploy the Soroban contract.
-
-### Install the contract toolchain (Windows)
-
-Install Rust and the Stellar CLI:
-
-```powershell
-winget install --id Rustlang.Rustup -e --accept-source-agreements --accept-package-agreements
-winget install --id Stellar.StellarCLI -e --accept-source-agreements --accept-package-agreements
-```
-
-Then **open a new terminal** (so `cargo`/`stellar` land on PATH) and give Rust a
-working linker — pick one:
-
-**Easiest — GNU toolchain** (no admin, no large download):
-
-```powershell
-rustup default stable-x86_64-pc-windows-gnu
-rustup target add wasm32v1-none
-```
-
-**Or MSVC** (matches Stellar's docs): install the **Visual C++ Build Tools** (the
-"Desktop development with C++" workload), then:
-
-```powershell
-rustup target add wasm32v1-none
-```
-
-> If `cargo` fails with *"linker `link.exe` not found"*, you skipped the step
-> above — use the GNU toolchain or install the Build Tools.
-
-On macOS/Linux: install Rust from <https://rustup.rs>, run
-`rustup target add wasm32v1-none`, and install the Stellar CLI
-(`brew install stellar-cli`).
-
-## 1. Run the frontend (the part that demos immediately)
-
-```powershell
-cd web
-npm install        # already run if you scaffolded via this repo
-npm run dev
-```
-
-Open <http://localhost:3000>, then:
-
-1. **Connect Freighter** (approve in the extension; make sure it's on Test Net).
-2. **Fund with Friendbot** — your XLM balance jumps to ~10,000.
-3. **Send a payment** to another *existing, funded* testnet account
-   (create one at <https://laboratory.stellar.org/#account-creator?network=test>).
-4. Watch the status go Building → Signing → Submitting → Confirming → Success,
-   then open the **Stellar Expert** link to see it on-chain.
-
-`web/.env.local` is pre-filled with testnet config. `NEXT_PUBLIC_CONTRACT_ID` is
-left empty — the Savings Goal panel shows deploy instructions until you set it.
-
-## 2. Build, test & deploy the Soroban contract
-
-```powershell
-# from the repo root
-cargo test                 # runs the contract unit tests (no network needed)
-
-# deploy to testnet + auto-wire the contract ID into web/.env.local
-.\scripts\deploy.ps1       # macOS/Linux:  ./scripts/deploy.sh
-```
-
-The deploy script will: create+fund a testnet identity (if needed), run
-`stellar contract build`, deploy, initialise the goal (target `1000`), and write
-`NEXT_PUBLIC_CONTRACT_ID` into `web/.env.local`. **Restart `npm run dev`** and the
-**Savings Goal** panel goes live: it reads on-chain progress and lets a connected
-wallet `contribute` (a real signed Soroban transaction).
-
-### The contract (`contracts/savings-goal/src/lib.rs`)
-
-| Function | Purpose |
-|---|---|
-| `init(target: i128)` | Set the savings target (once). |
-| `contribute(amount: i128) -> i128` | Add to the saved total; returns the new total. |
-| `get_state() -> State` | Read `{ saved, target }`. |
-
-It uses plain integer state (no token transfers) so it's bulletproof in a live
-demo. To make it move real money, swap `contribute` to call the XLM/USDC SAC
-`transfer` and store per-user contributions — see CLAUDE.md for the SAC addresses.
-
-## 3. Make it your idea
-
-This is your *starting point*, not the answer. Pick an idea + track from the
-workshop's 300-ideas list (Philippines remittance / payments / financial
-inclusion themes score well), then reshape the components and the contract.
-Good extension paths: transaction history from Horizon, USDC trustline + send,
-a swap via Soroswap, a price feed via Reflector.
-
-For a fully worked example built on this scaffold, see the **Paluwagan** app in
-`..\Stellar-Workshop-PUP-May-2026-EXAMPLE`.
-
-## Troubleshooting
-
-- **Freighter "not detected"** — install it, reload the page, and confirm it's unlocked.
-- **Payment fails `op_no_destination`** — fund the destination account first.
-- **`tx_bad_auth`** — wrong network passphrase; this app uses `Networks.TESTNET`.
-- **Contract panel can't read state** — make sure you deployed *and* ran `init`,
-  and that `NEXT_PUBLIC_CONTRACT_ID` is set, then restart the dev server.
-
-See **CLAUDE.md** for the full list of Stellar gotchas.
+Domain-specific roles (Admin → Operator → Member) mirror real-world cooperative bylaws, not generic multisig.
+The dividend accumulator uses a precision-scaled per-share model (1e12 scale factor) that correctly handles contributions arriving at different times without requiring iteration over all members.
+The "Water Share Token" framing makes equity ownership legible to non-crypto users: 1 XLM = 1 WST, intuitive for cooperative members who already understand share-based membership dues.
+Anything Else
+Known limitations: Currently uses XLM directly as the cooperative token; a production deployment would issue a custom SEP-41 token (e.g., WST) with a dedicated issuer account so XLM can be kept separate from cooperative capital.
+What's next: SEP-24 anchor integration so members can top-up via GCash/bank transfer; Reflector price oracle to denominate fees in PHP while settling in USDC; mobile-first PWA for barangay-level rollout.
