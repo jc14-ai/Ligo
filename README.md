@@ -1,40 +1,332 @@
-Project Name
-Ligo
+# 💧 Ligo
 
-One-Line Description
-A community-owned water cooperative platform on Stellar that lets rural households pool capital via Water Share Tokens, vote on infrastructure decisions, and automatically receive dividend payouts from water service fee revenue — all on-chain.
+**Community-Owned Water Cooperative Platform on Stellar**
 
-Track
-Track 5 — Social Impact (or Track 2 — Financial Inclusion & Everyday Payments, both fit well)
+Ligo is a blockchain-powered platform that enables rural water cooperatives to transparently raise capital, manage water service revenues, govern infrastructure decisions, and distribute dividends to members using the Stellar network.
 
-Problem It Solves
-Rural water cooperatives in the Philippines suffer from opaque fund management, elite capture of dues, and chronic underinvestment in pipeline maintenance. Households pay water service fees that silently disappear into poorly audited treasuries. Ligo puts the entire cooperative lifecycle — capital raising, fee collection, expense disbursement, and dividend distribution — on the Stellar public ledger, so every peso and every vote is verifiable by anyone with a phone and a browser.
+By combining cooperative ownership principles with Stellar's public ledger, Ligo ensures that every contribution, expense, vote, and payout is transparent, auditable, and accessible to all members.
 
-How It Uses Stellar
-Primitive	How Ligo uses it
-Soroban smart contract (LigoContract)	Core business logic: share issuance (buy_shares), revenue recording (record_revenue), expense disbursement (record_expense), and dividend accumulation with a precision-scaled per-share accumulator
-Stellar token / SAC (token::Client)	XLM (or any SEP-41 token) is transferred in/out of the contract for capital flows — no off-chain escrow
-Freighter wallet	User authentication and transaction signing; dynamic import to avoid SSR issues
-Soroban RPC (soroban-testnet.stellar.org)	Simulation + submission of all contract calls; polling getTransaction for finality
-Horizon REST API	Real-time XLM/USDC balance reads and trustline management
-Friendbot	One-click testnet funding for new members
-On-chain governance	create_proposal, vote — voting power is proportional to WST share balance, deadlines enforced by ledger timestamp
-RBAC (Admin / Operator / Member)	Role checks in Soroban (require_admin, require_admin_or_operator) enforce who can record revenue vs. manage operators vs. vote
-GitHub Repository
-https://github.com/jc14-ai/Ligo (update with your actual public repo URL)
+---
 
-Network & Deployment
-Network: Testnet
-Live app URL: Runs locally — cd web && npm install && npm run dev
-Contract IDs: Run ./scripts/deploy_ligo.sh to deploy; ID is written to web/.env.local as NEXT_PUBLIC_CONTRACT_ID
-Team
-Jestaly Joseph Castillo — @jc14-ai
-Novelty Note
-Ligo targets a specific underserved segment: rural water cooperatives (water service districts, barangay water associations) — not generic DAOs. Key differentiators:
+## 🚀 Overview
 
-Domain-specific roles (Admin → Operator → Member) mirror real-world cooperative bylaws, not generic multisig.
-The dividend accumulator uses a precision-scaled per-share model (1e12 scale factor) that correctly handles contributions arriving at different times without requiring iteration over all members.
-The "Water Share Token" framing makes equity ownership legible to non-crypto users: 1 XLM = 1 WST, intuitive for cooperative members who already understand share-based membership dues.
-Anything Else
-Known limitations: Currently uses XLM directly as the cooperative token; a production deployment would issue a custom SEP-41 token (e.g., WST) with a dedicated issuer account so XLM can be kept separate from cooperative capital.
-What's next: SEP-24 anchor integration so members can top-up via GCash/bank transfer; Reflector price oracle to denominate fees in PHP while settling in USDC; mobile-first PWA for barangay-level rollout.
+Many rural water cooperatives in the Philippines face challenges such as:
+
+* Opaque fund management
+* Poor auditing of collected fees
+* Limited member participation
+* Underinvestment in infrastructure maintenance
+* Concentration of decision-making power
+
+Ligo solves these issues by moving cooperative operations on-chain, allowing households to:
+
+* Purchase Water Share Tokens (WST)
+* Vote on infrastructure and governance proposals
+* Track cooperative revenues and expenses
+* Receive automated dividend payouts
+* Verify all transactions publicly
+
+---
+
+## ✨ Key Features
+
+### 💧 Water Share Ownership
+
+Members purchase cooperative shares through Water Share Tokens (WST), representing ownership in the community water system.
+
+### 🗳 On-Chain Governance
+
+Members can create and vote on proposals such as:
+
+* Pipeline expansion
+* Maintenance projects
+* Equipment purchases
+* Operator appointments
+
+Voting power is proportional to a member's share ownership.
+
+### 💰 Transparent Revenue Management
+
+All water service fee revenues are recorded on-chain and can be publicly verified.
+
+### 📊 Automated Dividend Distribution
+
+Revenue surplus is distributed to shareholders using a precision-scaled dividend accumulator that eliminates the need to iterate through every member.
+
+### 🔐 Role-Based Access Control
+
+Ligo supports three cooperative roles:
+
+| Role     | Permissions                                                           |
+| -------- | --------------------------------------------------------------------- |
+| Admin    | Manage operators, governance settings, and cooperative administration |
+| Operator | Record revenues and expenses                                          |
+| Member   | Buy shares, vote, and claim dividends                                 |
+
+---
+
+## 🏗 Architecture
+
+### Smart Contract
+
+The core cooperative logic is implemented in a Soroban smart contract:
+
+`LigoContract`
+
+Functions include:
+
+* `buy_shares()`
+* `record_revenue()`
+* `record_expense()`
+* `claim_dividends()`
+* `create_proposal()`
+* `vote()`
+
+### Dividend Accounting
+
+Ligo uses a precision-scaled dividend-per-share accumulator:
+
+```text
+acc_dividend_per_share +=
+(revenue * 1e12) / total_shares
+```
+
+This approach:
+
+* Prevents expensive iteration over all members
+* Correctly handles members joining at different times
+* Scales efficiently as cooperative membership grows
+
+---
+
+## 🌟 Stellar Integration
+
+| Stellar Primitive            | Usage                                  |
+| ---------------------------- | -------------------------------------- |
+| Soroban Smart Contracts      | Cooperative business logic             |
+| Stellar Asset Contract (SAC) | Capital and dividend flows             |
+| Freighter Wallet             | Authentication and transaction signing |
+| Soroban RPC                  | Transaction simulation and submission  |
+| Horizon API                  | Balance and trustline queries          |
+| Friendbot                    | Testnet funding                        |
+| On-Chain Governance          | Proposal creation and voting           |
+
+---
+
+## 🔄 Cooperative Workflow
+
+### 1. Join Cooperative
+
+Members connect a Freighter wallet and purchase shares.
+
+```text
+1 XLM = 1 WST
+```
+
+### 2. Collect Revenue
+
+Operators record water service fee revenue.
+
+```text
+record_revenue(amount)
+```
+
+### 3. Record Expenses
+
+Operators submit maintenance and operational expenses.
+
+```text
+record_expense(amount)
+```
+
+### 4. Governance
+
+Members create and vote on proposals.
+
+```text
+create_proposal(...)
+vote(...)
+```
+
+### 5. Claim Dividends
+
+Members claim their share of cooperative profits.
+
+```text
+claim_dividends()
+```
+
+---
+
+## 🛠 Tech Stack
+
+### Frontend
+
+* Next.js
+* React
+* TypeScript
+* Tailwind CSS
+
+### Blockchain
+
+* Stellar Testnet
+* Soroban
+* Stellar SDK
+* Freighter Wallet
+
+### APIs
+
+* Soroban RPC
+* Horizon API
+* Friendbot
+
+---
+
+## 📦 Installation
+
+### Clone Repository
+
+```bash
+git clone https://github.com/jc14-ai/Ligo.git
+cd Ligo
+```
+
+### Install Dependencies
+
+```bash
+cd web
+npm install
+```
+
+### Run Development Server
+
+```bash
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+---
+
+## 🚀 Deploy Contract
+
+Deploy the Soroban contract:
+
+```bash
+./scripts/deploy_ligo.sh
+```
+
+The deployment script automatically writes:
+
+```text
+NEXT_PUBLIC_CONTRACT_ID
+```
+
+to:
+
+```text
+web/.env.local
+```
+
+---
+
+## 🌐 Network
+
+**Network:** Stellar Testnet
+
+**RPC Endpoint**
+
+```text
+https://soroban-testnet.stellar.org
+```
+
+---
+
+## 👥 Team
+
+### Jestaly Joseph Castillo
+
+GitHub: https://github.com/jc14-ai
+
+---
+
+## 💡 Why Ligo?
+
+Most blockchain governance platforms are generic DAOs.
+
+Ligo is specifically designed for rural water cooperatives and community-owned utilities.
+
+### Differentiators
+
+#### Real Cooperative Structure
+
+Admin → Operator → Member mirrors real-world cooperative governance.
+
+#### Efficient Dividend Distribution
+
+Uses a precision-scaled accumulator (`1e12`) that avoids iterating over every member.
+
+#### Simple Ownership Model
+
+```text
+1 XLM = 1 WST
+```
+
+Easy for non-technical cooperative members to understand.
+
+#### Full Transparency
+
+Every revenue collection, expense, vote, and dividend payout is publicly auditable on Stellar.
+
+---
+
+## ⚠ Known Limitations
+
+Current prototype uses XLM directly as the cooperative asset.
+
+A production deployment would:
+
+* Issue a dedicated SEP-41 Water Share Token (WST)
+* Separate cooperative capital from XLM
+* Improve treasury accounting
+
+---
+
+## 🔮 Future Roadmap
+
+### SEP-24 Anchor Integration
+
+Allow members to fund wallets using:
+
+* GCash
+* Bank transfers
+* Other local payment methods
+
+### PHP-Denominated Pricing
+
+Integrate Stellar Reflector oracles to:
+
+* Price fees in PHP
+* Settle transactions in USDC
+
+### Mobile-First PWA
+
+Build an offline-capable mobile experience for barangay-level deployment.
+
+### Mainnet Launch
+
+Deploy production-ready cooperative infrastructure on Stellar Mainnet.
+
+---
+
+## 📜 License
+
+MIT License
+
+---
+
+**Ligo — Transparent Community Water Ownership Powered by Stellar.**
